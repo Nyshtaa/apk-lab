@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APK Lab · Результати сканування</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b1018; --panel: #121a26; --border: #293548; --muted: #a2b2c8;
+  --ink: #edf4ff; --accent: #6ae4c4; --high: #ff9ca8; --medium: #ffd38a;
+  --low: #91bcff; --info: #b5c1d6;
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+header { border-bottom: 1px solid var(--border); background: #0e1520; }
+.shell { width: min(1200px, calc(100% - 40px)); margin-inline: auto; }
+.top { display: flex; align-items: center; gap: 12px; min-height: 65px; }
+.brand-icon { color: var(--accent); background: #16332e; padding: 5px 9px; border-radius: 8px; }
+.brand { font-weight: 750; letter-spacing: .08em; }
+.mono, code, .metric strong, .num { font-family: Consolas, "Cascadia Mono", monospace; }
+main { padding-block: 36px 56px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(29px, 4vw, 47px); letter-spacing: -.045em; line-height: 1.12; }
+h2 { font-size: 17px; }
+.hero { margin-bottom: 24px; }
+.hero p { color: var(--muted); margin-top: 9px; }
+.panel, .metric { border: 1px solid var(--border); background: var(--panel); border-radius: 12px; }
+.controls { padding: 16px; display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+label { display: grid; gap: 5px; color: var(--muted); font-size: 13px; }
+.controls label { flex: 1 1 270px; min-width: 0; }
+input, select, button { font: inherit; border: 1px solid var(--border); border-radius: 7px; min-height: 40px; }
+input, select { color: var(--ink); background: #0c131e; padding: 8px 11px; width: 100%; }
+button { cursor: pointer; padding: 8px 13px; color: var(--ink); background: #1c2839; font-weight: 600; }
+button:hover { border-color: var(--accent); }
+button:disabled { cursor: default; opacity: .5; }
+button.primary { background: var(--accent); color: #09241d; border-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#status { color: var(--muted); min-height: 43px; padding: 10px 0; overflow-wrap: anywhere; }
+#status[data-error="true"] { color: var(--high); }
+.empty { padding: 38px 22px; text-align: center; }
+.empty p { color: var(--muted); margin: 7px 0 17px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.metric { padding: 13px 16px; border-top: 2px solid var(--tone, var(--border)); }
+.metric span { color: var(--muted); font-size: 13px; }
+.metric strong { display: block; font-size: 26px; color: var(--tone, var(--ink)); }
+.high { --tone: var(--high); } .medium { --tone: var(--medium); }
+.low { --tone: var(--low); } .info { --tone: var(--info); }
+.section { margin-top: 16px; }
+.section-head { padding: 15px 17px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.section-head p, .section-note { color: var(--muted); font-size: 13px; }
+.section-note { padding: 0 17px 15px; }
+.table-wrap { overflow-x: auto; border-radius: 0 0 12px 12px; }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: 14px; }
+th, td { padding: 10px 16px; border-top: 1px solid var(--border); }
+th { background: #101824; color: var(--muted); white-space: nowrap; font-size: 12px; }
+td { overflow-wrap: anywhere; }
+tbody tr:hover { background: #182334; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; color: var(--tone, var(--accent)); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; background: #101824; }
+.chart { padding: 0 17px 16px; display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: minmax(65px, 95px) 1fr 40px; align-items: center; gap: 10px; }
+.track { height: 7px; background: #293548; border-radius: 20px; overflow: hidden; }
+.fill { height: 100%; background: var(--tone); border-radius: inherit; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters input { width: min(240px, 100%); }
+.filters select { width: auto; }
+summary { cursor: pointer; color: var(--accent); }
+details ul { margin-block: 6px 0; padding-left: 16px; }
+[hidden] { display: none !important; }
+@media (max-width: 600px) { .shell { width: calc(100% - 24px); } main { padding-top: 24px; } th, td { padding-inline: 10px; } }
+
+.analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-top: 16px; }
+.analysis-chart { padding: 0 17px 17px; display: grid; gap: 11px; }
+.analysis-row { display: grid; grid-template-columns: minmax(90px, 112px) minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.analysis-row .track { display: flex; height: 11px; }
+.analysis-row .fill { border-radius: 0; }
+.analysis-row .num { min-width: 52px; }
+.elapsed { --tone: var(--accent); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 17px 12px; }
+.matrix-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 17px 14px; }
+.matrix-form input { flex: 1 1 240px; }
+.matrix select { min-width: 135px; }
+.matrix select[data-value="detected"] { background: #142f2a; color: var(--accent); }
+.matrix select[data-value="missed"] { background: #3b202d; color: var(--high); }
+.matrix select[data-value="outside"] { background: #253143; color: var(--info); }
+.matrix select[data-value="failed"] { background: #3a2d1c; color: var(--medium); }
+.matrix select[data-value="pending"] { color: var(--muted); }
+.matrix td:first-child { min-width: 175px; }
+
+.ai-panel {padding:18px;}
+#aiText {line-height:1.7;overflow-wrap:anywhere;}
+#aiText h3 {margin:20px 0 8px;color:var(--accent);}
+#aiText p {margin:8px 0;}
+#aiText ul,#aiText ol {padding-left:24px;}
+#aiStatus {margin:12px 0;color:var(--muted);}
+#aiStatus[aria-busy="true"]::before {content:'';display:inline-block;width:12px;height:12px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;margin-right:8px;animation:spin .8s linear infinite;}
+@keyframes spin {to {transform:rotate(360deg)}}
+.tag[data-failed="true"] {color:var(--high);}
+
+#caseView table {min-width: 1580px; table-layout: auto;}
+#caseView th,#caseView td {vertical-align: top; padding: 10px;}
+#caseView td:first-child {white-space: nowrap; min-width: 55px;}
+#caseView input {width: 115px;}
+#caseView textarea {box-sizing:border-box; width: 245px; min-height: 85px; resize:vertical; background:var(--bg,#101722); color:inherit; border:1px solid #39485c; border-radius:6px; padding:8px; font:inherit;}
+#caseView select {min-width:145px; width:100%;}
+#caseView button {white-space:nowrap;}
+#caseView .review-label {display:block; margin-top:6px; font-weight:600;}
+#caseView .TP,#caseView .TN {color:#65d6a1;}
+#caseView .FP,#caseView .FN {color:#ff9292;}
+#caseView .pending {color:#e9c46a;}
+#caseProgress {margin:12px 0;}
+#caseProgress progress {width: min(420px,100%); display:block; margin:8px 0;}
+.eval-panel {padding:18px;} .eval-panel details {margin:14px 0;padding:10px;border:1px solid var(--border);border-radius:8px;} .eval-panel button {margin:5px 4px 5px 0;} #historyView {overflow:auto;} #evalStatus {white-space:pre-wrap;color:var(--accent);margin:8px 0;}
+</style>
+</head>
+<body>
+<header><div class="shell top"><span class="brand-icon mono" aria-hidden="true">&gt;_</span><span class="brand mono">APK LAB</span></div></header>
+<main class="shell">
+  <div class="hero">
+    <h1>Результати сканування</h1>
+    <p>Знахідки, рівні ризику та порівняння сканерів для вибраного APK.</p>
+  </div>
+  <section class="panel section"><input type="file" id="apkFile" accept=".apk"><button id="uploadApk" type="button">Завантажити APK</button></section>
+  <form id="controls" class="controls panel">
+    <label for="apkId">Ідентифікатор APK
+      <input id="apkId" class="mono" placeholder="Введіть apk_id" autocomplete="off" spellcheck="false">
+    </label>
+    <button id="scan" type="submit" class="primary">Сканувати</button>
+    <button id="load" type="button">Показати збережене</button>
+    <button id="export" type="button" disabled>Експорт CSV ↓</button><button id="fullHtml" type="button">Звіт HTML</button><button id="fullPdf" type="button">Друк / PDF</button>
+  </form>
+  <div id="status" role="status"></div>
+  <section id="empty" class="panel empty">
+    <h2>Виберіть APK для аналізу</h2>
+    <p>Введіть ідентифікатор APK або відкрийте демонстраційний звіт.</p>
+    <button id="demo" type="button">Переглянути демо</button>
+  </section>
+  <div id="report" hidden>
+    <div id="metrics" class="metrics"></div>
+    <section class="panel section">
+      <div class="section-head"><h2>Розподіл знахідок за рівнями</h2></div>
+      <div id="chart" class="chart"></div>
+    </section>
+
+    <div class="analysis-grid">
+      <section class="panel">
+        <div class="section-head"><div><h2>Знахідки за сканерами</h2><p>Кількість записів у звіті</p></div></div>
+        <div id="scanner-legend" class="chart-legend"></div>
+        <div id="scanner-bars" class="analysis-chart"></div>
+      </section>
+      <section class="panel">
+        <div class="section-head"><div><h2>Час виконання</h2><p>Поточний запуск · секунди</p></div></div>
+        <div id="time-bars" class="analysis-chart"></div>
+      </section>
+    </div>
+    <section class="panel section">
+      <div class="section-head"><h2>Підсумок за сканерами</h2></div>
+      <div id="summary" class="table-wrap"></div>
+    </section>
+    <section class="panel section">
+      <div class="section-head"><h2>Порівняння за темами</h2><p>Кількість знахідок за сканерами</p></div>
+      <div id="compare" class="table-wrap"></div>
+    </section>
+
+    <section class="panel section" hidden>
+      <div class="section-head">
+        <div><h2>Теплова карта контрольних випадків</h2>
+        <p>Познач перевірений результат кожного сканера. Карта зберігається для цього APK у цьому браузері.</p></div>
+      </div>
+      <form id="matrix-form" class="matrix-form">
+        <input id="matrix-case" maxlength="180" required aria-label="Контрольний випадок" placeholder="Назва контрольного випадку">
+        <button type="submit">Додати випадок</button>
+      </form>
+      <p id="matrix-status" class="section-note" role="status" hidden></p>
+      <div id="matrix" class="table-wrap matrix"></div>
+    </section>
+    <section class="panel section">
+      <div class="section-head">
+        <h2>Знахідки <span id="visible-count" class="mono"></span></h2>
+        <div class="filters">
+          <input type="search" id="search" aria-label="Пошук знахідок" placeholder="Пошук знахідок…">
+          <select id="severity" aria-label="Рівень знахідок">
+            <option value="">Усі рівні</option>
+            <option value="high">High</option><option value="medium">Medium</option>
+            <option value="low">Low</option><option value="info">Info</option>
+          </select>
+        </div>
+      </div>
+      <div id="findings" class="table-wrap"></div>
+    </section>
+  </div>
+<section class="panel section eval-panel"><h2>Експериментальне оцінювання</h2><button id="runsBtn">Оновити історію</button><select id="runSelect"></select><button id="openRun">Відкрити запуск</button><p id="evalStatus" role="status"></p><div id="historyView"></div><h3>Еталонний набір</h3><p>Імпортуйте перевірені контрольні випадки та оцінки для обраного запуску.</p><button id="importCases">Імпорт Ground Truth / верифікації</button><div id="caseProgress" role="status"></div><p>TP / TN – правильна оцінка; FP / FN – помилкова оцінка. N/A – сканування не завершено успішно.</p><input id="caseFile" type="file" accept=".json" hidden><details><summary>Деталі контрольних випадків та ручна верифікація</summary><button id="addCase">Додати випадок</button><div id="caseView" style="overflow:auto"></div></details><details><summary>Знахідки обраного запуску</summary><div id="reviewFindings" style="max-height:320px;overflow:auto"></div></details><button id="evalBtn">Розрахувати та зберегти</button><button id="exportEval">Експорт CSV</button><button id="exportJson">Експорт JSON</button><div id="evalOutput" style="overflow:auto"></div></section><section class="panel section ai-panel"><h2>Інтелектуальний аналіз Gemini</h2><p>Передаються лише агреговані категорії, кількості, статуси, час і збережені метрики. Висновок потребує ручної перевірки.</p><button id="aiGenerate" type="button">Проаналізувати за допомогою ШІ</button> <button id="aiLoad" type="button">Відкрити збережений висновок</button> <button id="aiExport" type="button" disabled>Експорт звіту JSON</button><p id="aiStatus" role="status"></p><button id="aiCopy" type="button" disabled>Копіювати висновок</button><div id="aiText"></div></section></main>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const levels = ['high', 'medium', 'low', 'info'];
+const labels = { high: 'Високий', medium: 'Середній', low: 'Низький', info: 'Інформаційний' };
+const state = { id: '', findings: [], comparison: null, busy: false, results: [], cases: [] };
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content instanceof Node) node.append(content);
+  else if (content != null) node.textContent = content;
+  return node;
+}
+
+function setStatus(message, error = false) {
+  $('status').textContent = message;
+  $('status').dataset.error = String(error);
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  for (const id of ['apkId', 'scan', 'load', 'demo']) $(id).disabled = busy;
+  $('export').disabled = busy || !state.comparison;
+}
+
+function showTable(target, headers, rows, emptyMessage, numeric = []) {
+  const box = $(target);
+  if (!rows.length) {
+    box.replaceChildren(element('p', emptyMessage, 'section-note'));
+    return;
+  }
+
+  const table = element('table');
+  const heading = table.createTHead().insertRow();
+  headers.forEach((label, column) => {
+    const cell = element('th', label, numeric.includes(column) ? 'num' : '');
+    cell.scope = 'col';
+    heading.append(cell);
+  });
+  const body = table.createTBody();
+  for (const row of rows) {
+    const tr = body.insertRow();
+    row.forEach((value, column) => {
+      tr.append(element('td', value ?? '—', numeric.includes(column) ? 'num' : ''));
+    });
+  }
+  box.replaceChildren(table);
+}
+
+function renderFindings() {
+  const query = $('search').value.trim().toLowerCase();
+  const level = $('severity').value;
+  const visible = state.findings.filter(finding => {
+    const fields = [finding.scanner, finding.rule, finding.title, finding.location];
+    return (!level || finding.severity === level) && fields.join(' ').toLowerCase().includes(query);
+  });
+  $('visible-count').textContent = visible.length + ' / ' + state.findings.length;
+  const rows = visible.map(finding => [
+    finding.scanner,
+    element('span', finding.severity || '—',
+      'tag mono ' + (levels.includes(finding.severity) ? finding.severity : '')),
+    element('code', finding.rule || '—'),
+    finding.title,
+    element('code', finding.location || '—')
+  ]);
+  showTable('findings', ['Сканер', 'Рівень', 'Правило', 'Опис', 'Місце'], rows,
+    state.findings.length ? 'За цими фільтрами нічого не знайдено.' : 'Знахідок немає.');
+}
+
+function statusTag(status) { const n=element('span',status,'tag'); n.dataset.failed=String(status!=='ok'); return n; }
+function renderReport(data) {
+  state.runId = data.run_id || null;
+  ev={apk:null,run:null,report:null,cases:[],reviews:{},result:null};
+  for(const id of ["caseView","reviewFindings","evalOutput"]) $(id).replaceChildren();
+  clearAI();
+  state.findings = data.findings || [];
+  const results = data.results || [];
+  state.results = results;
+  const totals = { high: 0, medium: 0, low: 0, info: 0 };
+  const byScanner = new Map();
+  for (const finding of state.findings) {
+    if (!levels.includes(finding.severity)) continue;
+    totals[finding.severity]++;
+    if (!byScanner.has(finding.scanner)) {
+      byScanner.set(finding.scanner, { high: 0, medium: 0, low: 0, info: 0 });
+    }
+    byScanner.get(finding.scanner)[finding.severity]++;
+  }
+
+  const metrics = [['Усі знахідки', state.findings.length, ''],
+    ...levels.map(level => [labels[level], totals[level], level])];
+  $('metrics').replaceChildren(...metrics.map(([label, value, tone]) => {
+    const card = element('div', null, 'metric ' + tone);
+    card.append(element('span', label), element('strong', value));
+    return card;
+  }));
+
+  const denominator = Math.max(state.findings.length, 1);
+  $('chart').replaceChildren(...levels.map(level => {
+    const row = element('div', null, 'bar-row ' + level);
+    const track = element('div', element('div', null, 'fill'), 'track');
+    track.setAttribute('aria-hidden', 'true');
+    track.firstChild.style.width = (totals[level] / denominator * 100) + '%';
+    row.append(element('span', labels[level]), track, element('span', totals[level], 'num'));
+    return row;
+  }));
+
+  showTable('summary', ['Сканер', 'Статус', 'Час, с', 'Усього', 'High', 'Medium', 'Low', 'Info'],
+    results.map(result => [
+      element('code', result.name), statusTag(result.status),
+      result.duration_s, result.status === 'ok' ? result.findings_count : null,
+      ...levels.map(level => result.status === 'ok' ? (byScanner.get(result.name)?.[level] ?? 0) : null)
+    ]), 'Підсумок за сканерами недоступний.', [2, 3, 4, 5, 6, 7]);
+
+  renderScannerCharts(results);
+  loadMatrix();
+  $('search').value = '';
+  $('severity').value = '';
+  renderFindings();
+  $('empty').hidden = true;
+  $('report').hidden = false;
+}
+
+
+function chartRow(name, segments, maximum, value, description) {
+  const row = element('div', null, 'analysis-row');
+  const track = element('div', null, 'track');
+  track.setAttribute('aria-hidden', 'true');
+  for (const [tone, amount] of segments) {
+    const fill = element('div', null, 'fill ' + tone);
+    fill.style.width = (amount / maximum * 100) + '%';
+    fill.title = (labels[tone] || 'Час, с') + ': ' + amount;
+    track.append(fill);
+  }
+  const valueNode = element('span', value, 'num');
+  valueNode.title = description;
+  valueNode.setAttribute('aria-label', description);
+  row.append(element('code', name), track, valueNode);
+  return row;
+}
+
+function renderScannerCharts(results) {
+  const chartLevels = [...levels, 'other'];
+  const counts = new Map();
+  for (const result of results) counts.set(result.name, {high: 0, medium: 0, low: 0, info: 0, other: 0});
+  for (const finding of state.findings) {
+    const bucket = counts.get(finding.scanner);
+    if (bucket) bucket[levels.includes(finding.severity) ? finding.severity : 'other']++;
+  }
+  const rows = results.map(result => {
+    const bucket = counts.get(result.name);
+    const segments = chartLevels.map(level => [level === 'other' ? 'elapsed' : level, bucket[level]]);
+    return { result, bucket, segments, total: Object.values(bucket).reduce((sum, count) => sum + count, 0) };
+  });
+  const maxCount = rows.reduce((max, row) => Math.max(max, row.total), 1);
+  const maxTime = results.reduce((max, result) => result.status === 'ok' && Number.isFinite(result.duration_s)
+    ? Math.max(max, result.duration_s) : max, 0) || 1;
+  const legend = chartLevels.filter(level => level !== 'other' || rows.some(row => row.bucket.other));
+  $('scanner-legend').replaceChildren(...legend.map(level =>
+    element('span', labels[level] || 'Інший рівень', 'tag ' + (level === 'other' ? 'elapsed' : level))));
+
+  $('scanner-bars').replaceChildren(...rows.map(({result, bucket, segments, total}) => {
+    const description = legend.map(level => (labels[level] || 'Інший рівень') + ': ' + bucket[level]).join(', ');
+    return chartRow(result.name, result.status === 'ok' ? segments : [], maxCount, result.status === 'ok' ? total : '—',
+      result.status === 'ok' ? description : 'Статус: ' + result.status);
+  }));
+  $('time-bars').replaceChildren(...results.map(result => {
+    const available = result.status === 'ok' && Number.isFinite(result.duration_s) && result.duration_s >= 0;
+    const display = available ? result.duration_s.toLocaleString('uk-UA', {maximumFractionDigits: 2}) : '—';
+    return chartRow(result.name, available ? [['elapsed', result.duration_s]] : [],
+      maxTime, display, available ? display + ' с' : 'Статус: ' + result.status);
+  }));
+  if (!results.length) {
+    for (const id of ['scanner-bars', 'time-bars']) {
+      $(id).replaceChildren(element('p', 'Дані сканерів відсутні.'));
+    }
+  }
+}
+
+const matrixStatuses = {
+  pending: 'Не перевірено',
+  detected: 'Виявив',
+  missed: 'Пропустив',
+  outside: 'Поза можливостями',
+  failed: 'Запуск не завершився'
+};
+
+function matrixMessage(message) {
+  $('matrix-status').textContent = message;
+  $('matrix-status').hidden = !message;
+}
+
+function loadMatrix() {
+  state.cases = [];
+  $('matrix-case').value = '';
+  matrixMessage('');
+  if (state.id !== 'demo') {
+    try {
+      const saved = JSON.parse(localStorage.getItem('apk-lab:matrix:' + state.id) || '[]');
+      if (Array.isArray(saved)) state.cases = saved.filter(row => row && typeof row.title === 'string');
+    } catch {
+      matrixMessage('Не вдалося прочитати збережені позначки.');
+    }
+  }
+  renderMatrix();
+}
+
+function saveMatrix() {
+  if (state.id === 'demo') return;
+  try {
+    localStorage.setItem('apk-lab:matrix:' + state.id, JSON.stringify(state.cases));
+    matrixMessage('');
+  } catch {
+    matrixMessage('Браузер не зміг зберегти зміни. Вони доступні до перезавантаження сторінки.');
+  }
+}
+
+function renderMatrix() {
+  const scanners = [...new Set(state.results.map(result => result.name))];
+  $('matrix-form').hidden = state.id === 'demo' || !scanners.length;
+  const rows = state.cases.map((item, index) => {
+    const values = new Map(item.values || []);
+    const cells = scanners.map(name => {
+      const select = element('select');
+      select.setAttribute('aria-label', item.title + ' · ' + name);
+      for (const [value, label] of Object.entries(matrixStatuses)) {
+        const option = element('option', label);
+        option.value = value;
+        select.append(option);
+      }
+      select.value = values.get(name) || 'pending';
+      select.dataset.value = select.value;
+      select.addEventListener('change', () => {
+        values.set(name, select.value);
+        item.values = [...values];
+        select.dataset.value = select.value;
+        saveMatrix();
+      });
+      return select;
+    });
+    const remove = element('button', 'Видалити');
+    remove.type = 'button';
+    remove.setAttribute('aria-label', 'Видалити випадок ' + item.title);
+    remove.addEventListener('click', () => {
+      state.cases.splice(index, 1);
+      saveMatrix();
+      renderMatrix();
+    });
+    return [item.title, ...cells, remove];
+  });
+  const message = state.id === 'demo' ? 'Теплова карта доступна після відкриття звіту реального APK.'
+    : 'Додай контрольний випадок із відомим очікуваним результатом.';
+  showTable('matrix', ['Контрольний випадок', ...scanners, 'Дія'], rows, message);
+}
+
+$('matrix-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = $('matrix-case');
+  const title = input.value.trim();
+  if (!title) return;
+  if (state.cases.some(item => item.title.toLowerCase() === title.toLowerCase())) {
+    matrixMessage('Випадок із такою назвою вже є.');
+    return;
+  }
+  state.cases.push({title, values: []});
+  input.value = '';
+  saveMatrix();
+  renderMatrix();
+  input.focus();
+});
+
+function renderComparison(data) {
+  state.comparison = data;
+  showTable('compare', ['Тема', ...data.scanners, 'Статус'], data.rows.map(row => {
+    let topic = row.category;
+    if (row.findings?.length) {
+      const details = element('details', element('summary', row.category));
+      const list = element('ul');
+      for (const finding of row.findings) {
+        const parts = [finding.scanner, finding.severity, finding.title, finding.location];
+        list.append(element('li', parts.filter(Boolean).join(' · ')));
+      }
+      details.append(list);
+      topic = details;
+    }
+    return [topic, ...data.scanners.map(name => row.counts?.[name]), row.status];
+  }), 'Даних для порівняння немає.', data.scanners.map((_, index) => index + 1));
+}
+
+async function request(url, method = 'GET') {
+  const response = await fetch(url, { method });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new Error(data?.detail || data?.message || 'HTTP ' + response.status);
+  }
+  return data;
+}
+
+async function openReport(method) {
+  if (state.busy) return;
+  const id = $('apkId').value.trim();
+  if (!id) {
+    setStatus('Введіть ідентифікатор APK.', true);
+    $('apkId').focus();
+    return;
+  }
+
+  const url = '/api/scan/' + encodeURIComponent(id);
+  setBusy(true);
+  setStatus(method === 'POST' ? 'Виконується сканування APK…' : 'Завантажується збережений звіт…');
+  try {
+    const data = await request(url, method);
+    state.id = id;
+    state.comparison = null;
+    renderReport(data);
+    $('compare').replaceChildren(element('p', 'Завантажується порівняння…', 'section-note'));
+    try {
+      renderComparison(await request(url + '/compare'));
+      setStatus('Звіт завантажено · APK ' + id);
+    } catch {
+      state.comparison = null;
+      $('compare').replaceChildren(element('p', 'Не вдалося завантажити порівняння.', 'section-note'));
+      setStatus('Звіт завантажено · APK ' + id);
+    }
+  } catch (error) {
+    setStatus('Не вдалося отримати звіт для ' + id + '. ' + error.message, true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function csvCell(value) {
+  let cell = String(value ?? '');
+  if (typeof value !== 'number' && /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(cell)) cell = "'" + cell;
+  return '"' + cell.replaceAll('"', '""') + '"';
+}
+
+function saveCsv() {
+  if (!state.comparison || state.busy) return;
+  const { scanners, rows } = state.comparison;
+  const lines = [
+    ['Тема', ...scanners, 'Статус'],
+    ...rows.map(row => [row.category, ...scanners.map(name => row.counts?.[name]), row.status])
+  ];
+  const csv = lines.map(line => line.map(csvCell).join(';')).join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+  const link = element('a');
+  link.href = url;
+  link.download = 'porivnyannya_' + state.id.slice(0, 8).replace(/[^a-z0-9_-]/gi, '_') + '.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus('CSV підготовлено до завантаження · APK ' + state.id);
+}
+
+function showDemo() {
+  const findings = [
+    { scanner: 'Сканер A', severity: 'high', rule: 'DEMO-001', title: 'Дозволено незашифрований трафік', location: 'AndroidManifest.xml' },
+    { scanner: 'Сканер B', severity: 'medium', rule: 'DEMO-002', title: 'Виявлено параметр незашифрованого трафіку', location: 'AndroidManifest.xml' },
+    { scanner: 'Сканер B', severity: 'low', rule: 'DEMO-003', title: 'Параметри резервного копіювання', location: 'AndroidManifest.xml' },
+    { scanner: 'Сканер A', severity: 'info', rule: 'DEMO-004', title: 'Визначено цільову версію Android', location: 'AndroidManifest.xml' }
+  ];
+  state.id = 'demo';
+  renderReport({ findings, results: [
+    { name: 'Сканер A', status: 'ok', duration_s: 2.4, findings_count: 2 },
+    { name: 'Сканер B', status: 'ok', duration_s: 4.1, findings_count: 2 }
+  ] });
+  renderComparison({ scanners: ['Сканер A', 'Сканер B'], rows: [
+    { category: 'Мережева конфігурація', counts: { 'Сканер A': 1, 'Сканер B': 1 }, status: 'Збіг', findings: findings.slice(0, 2) },
+    { category: 'Резервне копіювання', counts: { 'Сканер A': 0, 'Сканер B': 1 }, status: 'Один сканер', findings: [findings[2]] },
+    { category: 'Параметри Android', counts: { 'Сканер A': 1, 'Сканер B': 0 }, status: 'Один сканер', findings: [findings[3]] }
+  ] });
+  setStatus('Демонстраційний звіт · тестові дані');
+  setBusy(false);
+}
+
+$('controls').addEventListener('submit', event => {
+  event.preventDefault();
+  openReport('POST');
+});
+$('load').addEventListener('click', () => openReport('GET'));
+$('export').addEventListener('click', saveCsv);
+$('demo').addEventListener('click', showDemo);
+$('search').addEventListener('input', renderFindings);
+$('severity').addEventListener('change', renderFindings);
+$('uploadApk').onclick=async()=>{if(state.busy)return;const f=$('apkFile').files[0];if(!f)return;setBusy(true);try{const b=new FormData();b.append('file',f);const r=await fetch('/api/apk/upload',{method:'POST',body:b});const d=await r.json();if(!r.ok)throw Error(d.detail);$('apkId').value=d.id;setStatus('APK завантажено');}catch(e){setStatus(e.message,true)}finally{setBusy(false)}};
+let ev={apk:null,run:null,report:null,cases:[],reviews:{},result:null};
+const msg=t=>$('evalStatus').textContent=t;
+const base=()=>'/api/evaluation/'+encodeURIComponent($('apkId').value.trim());
+function tbl(headers,rows){const t=document.createElement('table');const h=t.createTHead().insertRow();headers.forEach(x=>{const c=document.createElement('th');c.textContent=x;h.append(c)});const b=t.createTBody();rows.forEach(row=>{const r=b.insertRow();row.forEach(x=>{const c=r.insertCell();if(x instanceof Node)c.append(x);else c.textContent=x??'N/A'})});return t}
+function field(v,fn){const i=document.createElement('input');i.value=v;i.style.minWidth='100px';i.oninput=()=>{fn(i.value);invalidate()};return i}
+function choice(opts,v,fn){const s=document.createElement('select');opts.forEach(([k,l])=>s.add(new Option(l,k)));s.value=v;s.onchange=()=>{fn(s.value);invalidate()};return s}
+function invalidate(){ev.result=null;$('evalOutput').replaceChildren();msg('Є незбережені зміни')}
+function activeRun(){return ev.report && ev.apk===$('apkId').value.trim() && ev.run===$('runSelect').value;}
+function caseProgress(){const ok=(ev.report?.results||[]).filter(r=>r.status==='ok');const total=ok.length*ev.cases.length;let done=0;for(const r of ok)for(const c of ev.cases)if(['detected','not_detected'].includes(ev.reviews[r.name]?.[c.id]))done++;const box=$('caseProgress');box.replaceChildren(element('div',`Перевірено ${done} із ${total} оцінок · ${ev.cases.length} випадків (${ev.cases.filter(c=>c.positive).length} позитивних)`));const bar=document.createElement('progress');bar.max=total||1;bar.value=done;box.append(bar);}
+function caseText(v,fn){const t=document.createElement('textarea');t.value=v||'';t.rows=4;t.oninput=()=>{fn(t.value);invalidate()};return t;}
+function casesView(){const results=ev.report?.results||[];const table=tbl(['ID','CWE','Тип','Розташування','Доказ',...results.map(r=>r.name),'Дія'],ev.cases.map(c=>{const del=document.createElement('button');del.textContent='Видалити';del.onclick=()=>{if(!confirm('Видалити випадок '+c.id+'?'))return;ev.cases=ev.cases.filter(x=>x!==c);Object.values(ev.reviews).forEach(r=>delete r[c.id]);invalidate();casesView()};return [c.id,field(c.cwe,v=>c.cwe=v),choice([['true','Позитивний'],['false','Негативний']],String(c.positive),v=>{c.positive=v==='true';casesView()}),caseText(c.location,v=>c.location=v),caseText(c.evidence,v=>c.evidence=v),...results.map(r=>{if(r.status!=='ok')return element('span','N/A ('+r.status+')');const box=document.createElement('div');const label=document.createElement('span');const update=v=>{const k=v==='pending'?'pending':v==='detected'?(c.positive?'TP':'FP'):(c.positive?'FN':'TN');label.className='review-label '+k;label.textContent=k==='pending'?'Очікує перевірки':k;};const v=ev.reviews[r.name]?.[c.id]||'pending';const sel=choice([['pending','Не перевірено'],['detected','Виявлено'],['not_detected','Не виявлено']],v,x=>{(ev.reviews[r.name]??={})[c.id]=x;update(x);caseProgress()});update(v);box.append(sel,label);return box}),del]}));$('caseView').replaceChildren(table);caseProgress();}
+function fmt(v){return v==null?'N/A':Number(v).toFixed(3)}
+function renderEval(d){ev.result=d;const keys=['TP','FP','FN','TN','pending','precision','recall','f1','coverage'];const out=$('evalOutput');out.replaceChildren(tbl(['Сканер','Статус',...keys],d.metrics.map(r=>[r.scanner,r.status,...keys.map(k=>k.length>3&&k!=='pending'?fmt(r[k]):r[k])])));const names=d.metrics.map(r=>r.scanner);out.append(element('h3','Матриця Жаккара (контрольні випадки)'));out.append(tbl(['Сканер',...names],names.map(a=>[a,...names.map(b=>{const p=d.pairs.find(p=>p.a===a&&p.b===b||p.a===b&&p.b===a);const c=element('span',a===b?'—':fmt(p?.jaccard));if(p?.jaccard!=null){c.style.backgroundColor=`rgba(40,150,100,${0.15+0.7*p.jaccard})`;c.style.padding='8px'}return c})])));out.append(element('h3','Показники ефективності'));for(const r of d.metrics){out.append(element('h4',r.scanner));for(const k of ['precision','recall','f1','coverage']){const line=element('div',k+' '+fmt(r[k]));if(r[k]!=null){const bar=document.createElement('progress');bar.max=1;bar.value=r[k];line.append(' ',bar)}out.append(line)}}}
+$('runsBtn').onclick=async()=>{try{const rs=await request(base()+'/runs');$('runSelect').replaceChildren(...rs.map(r=>new Option(r.created_at+' '+r.run_id,r.run_id)));const h=await request(base()+'/history');$('historyView').replaceChildren(tbl(['Сканер','Успішні запуски','Середній час, с'],h.averages.map(r=>[r.scanner,r.n,r.mean.toFixed(2)])),tbl(['Дата','Запуск','Сканер','Статус','Час, с'],h.records.map(r=>[r.created_at,r.run_id,r.name,r.status,r.duration_s])));msg('Оберіть запуск')}catch(e){msg(e.message)}};
+$('openRun').onclick=async()=>{try{const run=$('runSelect').value;if(!run)throw Error('Оберіть запуск');const d=await request(base()+'/'+run);clearAI();ev={apk:$('apkId').value.trim(),run,report:d.report,cases:d.evaluation?.cases||[],reviews:d.evaluation?.reviews||{},result:null};casesView();$('reviewFindings').replaceChildren(tbl(['Сканер','Правило','Назва','Розташування','Рівень'],d.report.findings.map(f=>[f.scanner,f.rule,f.title,f.location,f.severity])));$('evalOutput').replaceChildren();if(d.evaluation)renderEval(d.evaluation);msg('Запуск відкрито')}catch(e){msg(e.message)}};
+$('addCase').onclick=()=>{if(!activeRun())return msg('Спочатку відкрийте потрібний запуск');ev.cases.push({id:crypto.randomUUID(),cwe:'',positive:true,location:'',evidence:''});invalidate();casesView()};
+$('importCases').onclick=()=>{if(!activeRun())return msg('Спочатку відкрийте потрібний запуск');$('caseFile').value='';$('caseFile').click()};
+$('caseFile').onchange=async()=>{try{if(!activeRun())throw Error('Спочатку відкрийте потрібний запуск');const apk=ev.apk,run=ev.run;const d=JSON.parse(await $('caseFile').files[0].text());if(!activeRun()||ev.apk!==apk||ev.run!==run)throw Error('Запуск змінився');if(d.apk_id&&d.apk_id!==apk||d.run_id&&d.run_id!==run)throw Error('JSON належить іншому запуску або APK');const cs=Array.isArray(d)?d:d.cases;if(!Array.isArray(cs)||cs.some(c=>!c||typeof c.id!=='string'||!c.id.trim()||typeof c.positive!=='boolean'||['cwe','location','evidence'].some(k=>typeof c[k]!=='string'))||new Set(cs.map(c=>c.id)).size!==cs.length)throw Error('Некоректні або дубльовані контрольні випадки');const reviews={};const ids=new Set(cs.map(c=>c.id));const names=new Map(ev.report.results.map(r=>[r.name,r.status]));if(d.reviews!==undefined){if(!d.reviews||typeof d.reviews!=='object'||Array.isArray(d.reviews))throw Error('Некоректний формат reviews');for(const [n,rs] of Object.entries(d.reviews)){if(!names.has(n)||!rs||typeof rs!=='object'||Array.isArray(rs))throw Error('Некоректний сканер: '+n);reviews[n]={};for(const [id,v] of Object.entries(rs)){if(!ids.has(id)||!['pending','detected','not_detected'].includes(v))throw Error('Некоректна оцінка: '+n+' / '+id);reviews[n][id]=names.get(n)==='ok'?v:'pending';}}}if(ev.cases.length&&!confirm('Замінити поточні випадки та оцінки імпортованими даними?'))return;ev.cases=cs;ev.reviews=reviews;invalidate();casesView();msg('Імпортовано '+cs.length+' випадків. Перевірте оцінки та збережіть.');}catch(e){msg(e.message)}finally{$('caseFile').value=''}};
+$('evalBtn').onclick=async()=>{try{if(!ev.run||ev.apk!==$('apkId').value.trim()||ev.run!==$('runSelect').value)throw Error('Відкрийте потрібний запуск');const r=await fetch(base()+'/'+ev.run,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cases:ev.cases,reviews:ev.reviews})});const d=await r.json();if(!r.ok)throw Error(JSON.stringify(d.detail));renderEval(d);msg('Оцінювання збережено')}catch(e){msg(e.message)}};
+function downloadEval(content,name,type){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('exportJson').onclick=()=>{if(ev.result)downloadEval(JSON.stringify(ev.result,null,2),'evaluation.json','application/json')};
+$('exportEval').onclick=()=>{if(!ev.result)return;const keys=['scanner','status','TP','FP','FN','TN','pending','precision','recall','f1','coverage'];downloadEval('\uFEFF'+[keys,...ev.result.metrics.map(r=>keys.map(k=>r[k]))].map(r=>r.map(csvCell).join(';')).join('\r\n'),'evaluation.csv','text/csv;charset=utf-8')};
+
+let aiSaved=null;
+function clearAI(){aiSaved=null;$('aiText').textContent='';$('aiStatus').textContent='';$('aiExport').disabled=true;$('aiCopy').disabled=true;}
+async function aiAction(method){
+  if(state.busy)return;
+  const apk=$('apkId').value.trim();
+  const run=ev.apk===apk && ev.run && ev.run===$('runSelect').value ? ev.run : state.id===apk ? state.runId : null;
+  if(!run){$('aiStatus').textContent='Спочатку відкрийте збережений запуск або виконайте сканування.';return;}
+  if(method==='POST'&&!confirm('Надіслати агреговані результати до зовнішнього сервісу Google Gemini?'))return;
+  clearAI();$('aiGenerate').disabled=true;$('aiLoad').disabled=true;$('aiStatus').textContent='Опрацювання…';$('aiStatus').setAttribute('aria-busy','true');setBusy(true);$('openRun').disabled=true;$('runSelect').disabled=true;
+  try{const d=await request('/api/ai/'+encodeURIComponent(apk)+'/'+encodeURIComponent(run),method);if(!d.analysis){$('aiStatus').textContent='Збереженого висновку немає.';return;}aiSaved=d.analysis;renderMarkdown($('aiText'),d.analysis.text);$('aiStatus').textContent=(d.stale?'Увага: метрики змінилися. Повторіть аналіз. · ':'')+d.analysis.model+' · '+d.analysis.created_at+' · '+run;$('aiExport').disabled=false;$('aiCopy').disabled=false;}catch(e){$('aiStatus').textContent=e.message;}finally{$('aiGenerate').disabled=false;$('aiLoad').disabled=false;$('aiStatus').setAttribute('aria-busy','false');setBusy(false);$('openRun').disabled=false;$('runSelect').disabled=false;}
+}
+$('aiGenerate').onclick=()=>aiAction('POST');$('aiLoad').onclick=()=>aiAction('GET');$('aiExport').onclick=()=>{if(aiSaved)downloadEval(JSON.stringify(aiSaved,null,2),'ai-analysis.json','application/json')};
+
+function inlineMarkdown(node,text){
+  for(const part of String(text).split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g)){
+    if(part.startsWith('**')&&part.endsWith('**'))node.append(element('strong',part.slice(2,-2)));
+    else if(part.startsWith('`')&&part.endsWith('`'))node.append(element('code',part.slice(1,-1)));
+    else if(part.startsWith('*')&&part.endsWith('*'))node.append(element('em',part.slice(1,-1)));
+    else node.append(document.createTextNode(part));
+  }
+}
+function renderMarkdown(target,text){
+  target.replaceChildren();let list=null;
+  for(const raw of String(text||'').split(/\r?\n/)){
+    const line=raw.trim();if(!line){list=null;continue;}
+    if(/^---+$/.test(line)){target.append(element('hr'));list=null;continue;}
+    const heading=line.match(/^#{1,6}\s+(.+)$/);
+    const item=line.match(/^([-*+] |\d+\. )(.+)$/);
+    if(item){const tag=/^\d/.test(item[1])?'ol':'ul';if(!list||list.tagName.toLowerCase()!==tag){list=element(tag);target.append(list);}const li=element('li');inlineMarkdown(li,item[2]);list.append(li);continue;}
+    list=null;const n=element(heading?'h3':'p');inlineMarkdown(n,heading?heading[1]:line);target.append(n);
+  }
+}
+$('aiCopy').onclick=async()=>{if(!aiSaved)return;try{await navigator.clipboard.writeText(aiSaved.text);$('aiStatus').textContent='Висновок скопійовано · '+aiSaved.model;}catch(e){$('aiStatus').textContent='Не вдалося скопіювати: '+e.message;}};
+function buildFullReport(){
+  if(state.busy||!state.runId||state.id==='demo')throw Error('Спочатку відкрийте реальний звіт.');
+  if(ev.run && (ev.run!==state.runId||ev.apk!==state.id))throw Error('Оцінювання належить іншому запуску. Відкрийте відповідний поточний звіт.');
+  if(aiSaved&&aiSaved.run_id!==state.runId)throw Error('Висновок ШІ належить іншому запуску.');
+  const doc=document.implementation.createHTMLDocument('APK Lab – звіт');doc.documentElement.lang='uk';
+  const meta=doc.createElement('meta');meta.charset='utf-8';doc.head.prepend(meta);
+  const style=doc.createElement('style');style.textContent=`body{font:14px/1.5 Arial,sans-serif;color:#172333;margin:32px}h1,h2,h3{color:#172333}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #bbb;padding:6px;text-align:left;overflow-wrap:anywhere}th{background:#eee}section{margin:22px 0}tr{break-inside:avoid}thead{display:table-header-group}.track{display:flex;background:#eee;height:10px}.fill{height:10px;background:var(--tone)}.high{--tone:#d85b69}.medium{--tone:#d89b37}.low{--tone:#5487c9}.info{--tone:#8796ac}.elapsed{--tone:#329982}.analysis-row,.bar-row{display:grid;grid-template-columns:130px 1fr 55px;gap:10px;align-items:center;margin:6px 0}.metrics{display:flex;gap:18px;flex-wrap:wrap}.metric strong{display:block;font-size:20px}.tag{margin-right:8px}progress{width:160px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@media print{body{margin:0}h2,h3{break-after:avoid}}`;doc.head.append(style);
+  const add=(tag,text)=>{const n=doc.createElement(tag);n.textContent=text;doc.body.append(n);return n;};
+  add('h1','APK Lab: результати сканування');add('p','APK: '+state.id+' | Запуск: '+state.runId);add('p','Знахідки є записами сканерів, а не підтвердженими унікальними вразливостями.');
+  for(const [id,title] of [['metrics','Загальний підсумок'],['chart','Рівні критичності'],['scanner-legend','Легенда'],['scanner-bars','Знахідки за сканерами'],['time-bars','Час виконання'],['summary','Підсумок за сканерами'],['compare','Порівняння за темами']]){add('h2',title);const copy=$(id).cloneNode(true);copy.removeAttribute('id');copy.querySelectorAll('details').forEach(n=>n.open=true);doc.body.append(copy);}
+  add('h2','Усі знахідки');doc.body.append(tbl(['Сканер','Рівень','Правило','Опис','Місце'],state.findings.map(f=>[f.scanner,f.severity,f.rule,f.title,f.location])));
+  add('h2','Експериментальне оцінювання');if(ev.result){doc.body.append($('evalOutput').cloneNode(true));}else add('p','Збережені метрики не відкрито або оцінювання не завершено.');
+  add('h2','Висновок Gemini');if(aiSaved){add('p',aiSaved.model+' · '+aiSaved.created_at);add('p','Висновок потребує ручної перевірки; актуальність щодо метрик необхідно перевірити.');doc.body.append($('aiText').cloneNode(true));}else add('p','Висновок не відкрито.');
+  return '<!doctype html>\n'+doc.documentElement.outerHTML;
+}
+$('fullHtml').onclick=()=>{try{downloadEval(buildFullReport(),'apk-lab-'+state.runId+'.html','text/html;charset=utf-8');}catch(e){setStatus(e.message,true);}};
+$('fullPdf').onclick=()=>{try{const html=buildFullReport();const w=window.open('','_blank');if(!w)throw Error('Дозвольте відкриття нового вікна.');w.document.open();w.document.write(html);w.document.close();w.focus();w.print();}catch(e){setStatus(e.message,true);}};
+
+</script>
+</body>
+</html>

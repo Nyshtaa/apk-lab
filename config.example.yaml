@@ -1,0 +1,50 @@
+# Скопіюйте у config.yaml і змініть за потреби.
+server:
+  host: "127.0.0.1"     # Не змінюйте на 0.0.0.0 без потреби: застосунок не має автентифікації
+  port: 8000
+
+storage:
+  data_dir: "data"
+  max_apk_size_mb: 200
+  max_unpacked_size_mb: 800
+  max_archive_files: 20000
+  max_log_size_kb: 512
+  max_report_size_mb: 100
+
+jobs:
+  max_parallel: 2
+  default_timeout_sec: 1800
+  profiles:
+    quick:
+      description: "Швидкий профіль: мінімальні перевірки"
+      timeout_sec: 600
+    full:
+      description: "Повний профіль"
+      timeout_sec: 1800
+
+scanners:
+  mobsf:
+    enabled: true
+    url: "http://127.0.0.1:8001"
+    api_key: ""                  # Ключ показано у консолі MobSF під час запуску. Не публікуйте його.
+    timeout_sec: 1800
+  quark:
+    enabled: true
+    command: "tools\\venvs\\quark\\Scripts\\quark.exe"
+    timeout_sec: 1800
+  apkid:
+    enabled: true
+    command: "tools\\venvs\\apkid\\Scripts\\apkid.exe"
+    timeout_sec: 600
+  semgrep:
+    enabled: true
+    command: "tools\\venvs\\semgrep\\Scripts\\semgrep.exe"
+    rules: "samples/semgrep-rules"   # Локальні правила; зовнішній реєстр вимкнено, щоб не передавати дані
+    timeout_sec: 1800
+  jadx:
+    enabled: true
+    command: "tools\\jadx\\bin\\jadx.bat"
+    timeout_sec: 900
+
+privacy:
+  allow_external_network: false      # Якщо false, адаптери не повинні надсилати APK або код за межі машини

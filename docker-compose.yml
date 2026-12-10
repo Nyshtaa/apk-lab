@@ -1,0 +1,12 @@
+services:
+  mobsf:
+    image: opensecurity/mobile-security-framework-mobsf:latest
+    container_name: apklab-mobsf
+    ports:
+      - "127.0.0.1:8001:8000"      # Лише локальний інтерфейс
+    volumes:
+      - mobsf_data:/home/mobsf/.MobSF
+    restart: unless-stopped
+
+volumes:
+  mobsf_data:

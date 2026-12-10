@@ -1,0 +1,42 @@
+# Environment variables and API keys
+.env
+.env.*
+!.env.example
+
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Scan results and uploaded applications
+workspace/
+*.apk
+
+# Logs and local databases
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE settings
+.idea/
+.vscode/
+
+# Archives and local tools
+*.zip
+*.rar
+*.jar
+
+# Operating system files
+.DS_Store
+Thumbs.db
+# Local configuration and research files
+config.yaml
+diva-reports/
+diva-source/
+.env
+.env.*
+!.env.example
